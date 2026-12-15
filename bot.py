@@ -12,7 +12,7 @@ from mcp.client.stdio import stdio_client
 load_dotenv()
 
 app = App(token=os.environ["SLACK_BOT_TOKEN"])
-MODEL = os.environ.get("OLLAMA_MODEL", "huihui_ai/qwen3.5-abliterated:9b")
+MODEL = os.environ["OLLAMA_MODEL"]
 
 SERVER_PARAMS = StdioServerParameters(
 	command=sys.executable,
