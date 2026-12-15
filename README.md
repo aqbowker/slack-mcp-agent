@@ -10,11 +10,12 @@ Instead of hardcoding integrations into the bot, the agent connects to a decoupl
 Slack (Socket Mode) <──> bot.py (Agent Loop + Ollama) <──stdio──> server.py (MCPServer)
 ```
 
-* **`bot.py`**: Handles Slack `app_mention` and direct message events via Socket Mode, strips mention tags, queries a local Ollama model with available tool schemas, and executes tool calls through an async MCP `ClientSession`.
+* **`bot.py`**: Handles Slack `app_mention` and direct message events via Socket Mode, strips mention tags and reasoning artifacts, loads the system prompt from `system_prompt.txt`, queries a local Ollama model with available tool schemas, and executes tool calls through an async MCP `ClientSession`.
 * **`server.py`**: A standalone MCP server (`mcp` v2 `MCPServer`) exposing Python functions as standardized tools:
   * `get_disk_usage(path)` — Reports total, used, and free disk space in GB.
   * `get_system_info()` — Returns Linux distribution (`PRETTY_NAME`), kernel version, and CPU architecture.
   * `calculate_roi(revenue, cost)` — Computes net profit and ROI percentage.
+* **`system_prompt.txt`**: Externalized system prompt controlling assistant tone, tool-calling rules, and Slack `mrkdwn` formatting without modifying Python code.
 
 ## Setup
 
@@ -28,17 +29,20 @@ Slack (Socket Mode) <──> bot.py (Agent Loop + Ollama) <──stdio──> se
    ```
 
 2. **Configure environment variables:**
-   Copy `.env.example` to `.env` and fill in your Slack tokens and local Ollama model name:
+   Copy `.env.example` to `.env` and fill in your Slack tokens, local Ollama model name, and prompt file path (`SYSTEM_PROMPT_FILE`, defaults to `system_prompt.txt`):
    ```bash
    cp .env.example .env
    ```
 
-3. **Slack App Requirements:**
+3. **Customize the system prompt (optional):**
+   Edit `system_prompt.txt` to adjust the assistant's instructions, tone, or tool-use guidelines.
+
+4. **Slack App Requirements:**
    * Enable **Socket Mode** and generate an App-Level Token (`connections:write`).
    * Add Bot Token Scopes: `app_mentions:read`, `chat:write`, `im:history`.
    * Subscribe to bot events: `app_mention`, `message.im`.
 
-4. **Run the bot:**
+5. **Run the bot:**
    ```bash
    python bot.py
    ```
