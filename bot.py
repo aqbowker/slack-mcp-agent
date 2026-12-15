@@ -14,10 +14,22 @@ load_dotenv()
 app = App(token=os.environ["SLACK_BOT_TOKEN"])
 MODEL = os.environ["OLLAMA_MODEL"]
 
+PROMPT_FILE = os.environ.get("SYSTEM_PROMPT_FILE", "system_prompt.txt")
+with open(PROMPT_FILE, "r", encoding="utf-8") as f:
+	SYSTEM_PROMPT = f.read().strip()
+
+
 SERVER_PARAMS = StdioServerParameters(
 	command=sys.executable,
 	args=["server.py"],
 )
+
+# Function to strip leaked <think> and </think> blocks
+def clean_response(text: str) -> str:
+	text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL)
+	if "</think>" in text:
+		text = text.split("</think>", 1)[-1]
+	return text.strip()
 
 async def run_agent(user_text: str) -> str:
 	async with stdio_client(SERVER_PARAMS) as (read, write):
@@ -39,17 +51,7 @@ async def run_agent(user_text: str) -> str:
 			]
 
 			messages = [
-				{
-					"role": "system",
-
-					# System Prompt
-					"content": (
-					"You are a concise, helpful Slack assistant. Use the available tools whenever they help answer the user's request. "
-					"Only call a tool when the user's question directly requires live system data or a calculation. "
-					"Do NOT call tools for casual conversation or general questions. "
-					"Format responses using Slack mrkdwn (use *single asterisks* for bold, not **double**)."
-					),
-				},
+				{"role": "system", "content": SYSTEM_PROMPT},
 				{"role": "user", "content": user_text},
 			]
 
@@ -74,9 +76,10 @@ async def run_agent(user_text: str) -> str:
 					})
 				# Second llm call, turn tool output into human readable answer
 				final_response = ollama.chat(model=MODEL, messages=messages)
-				return final_response.message.content
+				return clean_response(final_response.message.content)
 
-			return response.message.content
+			return clean_response(response.message.content)
+
 
 
 @app.event("app_mention")
